@@ -1,4 +1,5 @@
 import os
+import json
 import sqlite3
 from datetime import datetime
 from flask import Flask, render_template, render_template_string, request, redirect, url_for, flash, session
@@ -9,13 +10,12 @@ app.secret_key = os.environ.get("SECRET_KEY", "patient_care_barguna_secret_key")
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_NAME = os.path.join(BASE_DIR, "hospital.db")
 
-# ক্লাউড ডাটাবেস লিংক (Render Environment থেকে আসবে)
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
-# আপনার এডমিন পিন
-ADMIN_PIN = os.environ.get("ADMIN_PIN", "kafi")
+# পাসওয়ার্ড pcare করা হলো
+ADMIN_PIN = os.environ.get("ADMIN_PIN", "pcare")
 
 INITIAL_EMPLOYEES = [
     ("Dr. Abdul Khalek", "RMO", "Full time", "", ""),
@@ -97,6 +97,15 @@ def init_db():
         )
     """)
 
+    # আগের দিনের হাজিরা শিট সেভ রাখার টেবিল
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS schedule_history (
+            schedule_date TEXT PRIMARY KEY,
+            data_json TEXT NOT NULL,
+            saved_at TEXT NOT NULL
+        )
+    """)
+
     cur.execute("SELECT COUNT(*) AS cnt FROM employees")
     if cur.fetchone()["cnt"] == 0:
         for idx, emp in enumerate(INITIAL_EMPLOYEES, start=1):
@@ -172,20 +181,58 @@ def admin_login():
 
 @app.route("/")
 def index():
+    selected_date = request.args.get("date", "").strip()
     requested_mode = request.args.get("mode", "view")
+
+    conn, is_pg = get_db()
+    cur = conn.cursor()
+
+    cur.execute("SELECT value FROM settings WHERE key = 'schedule_date'")
+    date_row = cur.fetchone()
+    current_date = date_row["value"] if date_row else datetime.now().strftime("%d.%m.%Y")
+
+    # সেভ থাকা সব আগের দিনের তারিখ আনা
+    cur.execute("SELECT schedule_date FROM schedule_history ORDER BY saved_at DESC")
+    history_dates = [r["schedule_date"] for r in cur.fetchall()]
+
+    is_history = False
+    if selected_date:
+        cur.execute(q("SELECT data_json FROM schedule_history WHERE schedule_date = ?", is_pg), (selected_date,))
+        hist_row = cur.fetchone()
+        if hist_row:
+            employees = json.loads(hist_row["data_json"])
+            schedule_date = selected_date
+            mode = "view"
+            is_history = True
+            conn.close()
+            return render_template(
+                "index.html",
+                employees=employees,
+                schedule_date=schedule_date,
+                current_date=current_date,
+                history_dates=history_dates,
+                is_history=is_history,
+                mode=mode
+            )
+
     if requested_mode == "admin" and not session.get("is_admin"):
+        conn.close()
         return redirect(url_for("admin_login"))
     mode = "admin" if (requested_mode == "admin" and session.get("is_admin")) else "view"
 
-    conn, _ = get_db()
-    cur = conn.cursor()
     cur.execute("SELECT * FROM employees ORDER BY sort_order ASC, id ASC")
     employees = cur.fetchall()
-    cur.execute("SELECT value FROM settings WHERE key = 'schedule_date'")
-    date_row = cur.fetchone()
-    schedule_date = date_row["value"] if date_row else datetime.now().strftime("%d.%m.%Y")
     conn.close()
-    return render_template("index.html", employees=employees, schedule_date=schedule_date, mode=mode)
+
+    return render_template(
+        "index.html",
+        employees=employees,
+        schedule_date=current_date,
+        current_date=current_date,
+        history_dates=history_dates,
+        is_history=is_history,
+        mode=mode
+    )
 
 
 @app.route("/update_all", methods=["POST"])
@@ -202,6 +249,10 @@ def update_all():
                  ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value""", is_pg),
             (schedule_date,)
         )
+    else:
+        cur.execute("SELECT value FROM settings WHERE key = 'schedule_date'")
+        row = cur.fetchone()
+        schedule_date = row["value"] if row else datetime.now().strftime("%d.%m.%Y")
 
     emp_ids = request.form.getlist("emp_id")
     for eid in emp_ids:
@@ -212,9 +263,22 @@ def update_all():
             q("UPDATE employees SET morning_shift = ?, afternoon_shift = ?, remarks = ? WHERE id = ?", is_pg),
             (morning, afternoon, remarks, int(eid))
         )
+
+    # এই তারিখের শিট History টেবিলে সেভ করে রাখা
+    cur.execute("SELECT sort_order, name, designation, morning_shift, afternoon_shift, remarks FROM employees ORDER BY sort_order ASC, id ASC")
+    snapshot = [dict(r) for r in cur.fetchall()]
+    saved_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cur.execute(
+        q("""INSERT INTO schedule_history (schedule_date, data_json, saved_at)
+             VALUES (?, ?, ?)
+             ON CONFLICT (schedule_date) DO UPDATE
+             SET data_json = EXCLUDED.data_json, saved_at = EXCLUDED.saved_at""", is_pg),
+        (schedule_date, json.dumps(snapshot, ensure_ascii=False), saved_at)
+    )
+
     conn.commit()
     conn.close()
-    flash("আজকের ডিউটি শিডিউল সফলভাবে সেভ করা হয়েছে!", "success")
+    flash(f"{schedule_date} তারিখের ডিউটি শিডিউল সফলভাবে সেভ ও আর্কাইভ করা হয়েছে!", "success")
     return redirect(url_for("index", mode="admin"))
 
 

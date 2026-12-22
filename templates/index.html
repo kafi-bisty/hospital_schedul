@@ -18,6 +18,19 @@
             {% else %}
                 <a href="{{ url_for('index', mode='admin') }}" class="btn btn-outline">✏️ এডিট মোড (Admin)</a>
             {% endif %}
+
+            {% if history_dates %}
+            <select class="btn btn-outline" onchange="if(this.value) window.location.href=this.value;">
+                <option value="{{ url_for('index', mode=mode) }}" {% if not is_history %}selected{% endif %}>
+                    📅 বর্তমান শিট ({{ current_date }})
+                </option>
+                {% for hdate in history_dates %}
+                    <option value="{{ url_for('index', date=hdate) }}" {% if is_history and schedule_date == hdate %}selected{% endif %}>
+                        🕒 {{ hdate }} (আগের শিট)
+                    </option>
+                {% endfor %}
+            </select>
+            {% endif %}
         </div>
 
         <div class="toolbar-right">
@@ -283,7 +296,7 @@
             });
         }
 
-        // ২. সরাসরি কপি করে WhatsApp-এ Ctrl+V করার জন্য (কম্পিউটারে http://127.0.0.1:5000 থেকে কাজ করবে)
+        // ২. সরাসরি কপি করে WhatsApp-এ Ctrl+V করার জন্য
         function copyScheduleImage() {
             renderSheetCanvas().then(canvas => {
                 canvas.toBlob(async function(blob) {
@@ -293,7 +306,7 @@
                         ]);
                         alert("ছবি কপি হয়েছে! এখন WhatsApp-এ গিয়ে Ctrl+V (Paste) করুন।");
                     } catch (err) {
-                        alert("কপি করতে পারেনি (http://127.0.0.1:5000 থেকে খুলুন অথবা 'ছবি ডাউনলোড (JPG)' ব্যবহার করুন)।");
+                        alert("কপি করতে পারেনি ('ছবি ডাউনলোড (JPG)' ব্যবহার করুন)।");
                     }
                 }, "image/png");
             });
