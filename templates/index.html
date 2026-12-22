@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Schedule - Patient Care Hospital & Diagnostic Center</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+    <!-- টপ কন্ট্রোল বার (ইমেজে আসবে না) -->
+    <div class="top-toolbar no-export">
+        <div class="toolbar-left">
+            <span class="badge-hospital">🏥 হসপিটাল ম্যানেজমেন্ট</span>
+            {% if mode == 'admin' %}
+                <a href="{{ url_for('index', mode='view') }}" class="btn btn-outline">👁️ শুধু দেখার মোড (Staff View)</a>
+            {% else %}
+                <a href="{{ url_for('index', mode='admin') }}" class="btn btn-outline">✏️ এডিট মোড (Admin)</a>
+            {% endif %}
+        </div>
+
+        <div class="toolbar-right">
+            {% if mode == 'admin' %}
+                <button type="button" class="btn btn-primary" onclick="openAddModal()">➕ নতুন কর্মচারী যোগ করুন</button>
+            {% endif %}
+            <button type="button" class="btn btn-outline" onclick="copyScheduleImage()">
+                📋 ছবি কপি করুন (WhatsApp-এ Paste)
+            </button>
+            <button type="button" class="btn btn-whatsapp" onclick="downloadScheduleImage()">
+                📥 ছবি ডাউনলোড (JPG)
+            </button>
+        </div>
+    </div>
+
+    <!-- সাকসেস / এরর মেসেজ -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container no-export">
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- মূল শিডিউল শিট -->
+    <div class="page-wrapper">
+        <form action="{{ url_for('update_all') }}" method="POST" id="bulkForm">
+            <div id="schedule-sheet" class="schedule-sheet">
+                
+                <!-- হেডার সেকশন (আপনার আসল লোগোসহ) -->
+                <div class="sheet-header">
+                    <div class="logo-box">
+                        <img src="{{ url_for('static', filename='logo.png') }}" alt="Patient Care Logo" class="hospital-logo">
+                    </div>
+                    <div class="hospital-info">
+                        <h1>Patient Care Hospital &amp; Diagnostic Center</h1>
+                        <p class="address">📍 College Road, Barguna</p>
+                    </div>
+                </div>
+
+                <!-- টাইটেল এবং তারিখ বার -->
+                <div class="sub-header">
+                    <div class="title-pill">Daily Schedule of Employee</div>
+                    <div class="date-box">
+                        <span class="date-label">Date:</span>
+                        {% if mode == 'admin' %}
+                            <input type="text" name="schedule_date" value="{{ schedule_date }}" class="date-input" placeholder="DD.MM.YYYY">
+                        {% else %}
+                            <span class="date-text">{{ schedule_date }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- শিডিউল টেবিল -->
+                <div class="table-responsive">
+                    <table class="schedule-table">
+                        <thead>
+                            <tr>
+                                <th class="col-sl">Sl.</th>
+                                <th class="col-name">Name</th>
+                                <th class="col-desig">Designation</th>
+                                <th class="col-shift">Morning Shift<br><small>(From - To)</small></th>
+                                <th class="col-shift">Afternoon Shift<br><small>(From - To)</small></th>
+                                <th class="col-remarks">Remarks</th>
+                                {% if mode == 'admin' %}
+                                    <th class="col-actions no-export">Action</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for emp in employees %}
+                            <tr>
+                                <td class="text-center font-bold">{{ emp.sort_order }}</td>
+                                <td class="font-medium">{{ emp.name }}</td>
+                                <td class="text-center">{{ emp.designation }}</td>
+
+                                {% if mode == 'admin' %}
+                                    <td>
+                                        <input type="hidden" name="emp_id" value="{{ emp.id }}">
+                                        <input type="text" name="morning_{{ emp.id }}" value="{{ emp.morning_shift }}" class="cell-input" placeholder="-">
+                                    </td>
+                                    <td>
+                                        <input type="text" name="afternoon_{{ emp.id }}" value="{{ emp.afternoon_shift }}" class="cell-input" placeholder="-">
+                                    </td>
+                                    <td>
+                                        <input type="text" name="remarks_{{ emp.id }}" value="{{ emp.remarks }}" class="cell-input" placeholder="">
+                                    </td>
+                                    <td class="action-cell no-export">
+                                        <div class="action-buttons">
+                                            <button type="button" class="btn-icon btn-edit" title="Edit Details"
+                                                onclick="openEditModal('{{ emp.id }}', '{{ emp.name|e }}', '{{ emp.designation|e }}', '{{ emp.morning_shift|e }}', '{{ emp.afternoon_shift|e }}', '{{ emp.remarks|e }}', '{{ emp.sort_order }}')">✏️</button>
+                                            <button type="button" class="btn-icon btn-move" title="Move Up" onclick="submitPost('{{ url_for('move_employee', emp_id=emp.id, direction='up') }}')">▲</button>
+                                            <button type="button" class="btn-icon btn-move" title="Move Down" onclick="submitPost('{{ url_for('move_employee', emp_id=emp.id, direction='down') }}')">▼</button>
+                                            <button type="button" class="btn-icon btn-del" title="Delete" onclick="confirmDelete('{{ url_for('delete_employee', emp_id=emp.id) }}', '{{ emp.name|e }}')">🗑️</button>
+                                        </div>
+                                    </td>
+                                {% else %}
+                                    <td class="text-center">{{ emp.morning_shift }}</td>
+                                    <td class="text-center">{{ emp.afternoon_shift }}</td>
+                                    <td class="text-center">{{ emp.remarks }}</td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- ফুটার সেকশন -->
+                <div class="sheet-footer">
+                    <div class="footer-icon">🏥</div>
+                    <div class="footer-slogan">Better Care &bull; Healthier Community</div>
+                    <div class="footer-icon">❤️</div>
+                </div>
+            </div>
+
+            {% if mode == 'admin' %}
+            <div class="save-bar no-export">
+                <button type="submit" class="btn btn-save-all">💾 সব শিফট ও তারিখ সেভ করুন</button>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+
+    <form id="helperForm" method="POST" style="display:none;"></form>
+
+    <!-- নতুন কর্মচারী যোগ করার মোডাল -->
+    <div id="addModal" class="modal no-export">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('addModal')">&times;</span>
+            <h2>➕ নতুন কর্মচারী যোগ করুন</h2>
+            <form action="{{ url_for('add_employee') }}" method="POST">
+                <label>নাম (Name):</label>
+                <input type="text" name="name" required placeholder="যেমন: Md. Rahim">
+
+                <label>পদবী (Designation):</label>
+                <input type="text" name="designation" required placeholder="যেমন: Nurse / Receptionist">
+
+                <label>সিরিয়াল অবস্থান (Sl. No - ফাঁকা রাখলে শেষে বসবে):</label>
+                <input type="number" name="position" min="1" placeholder="যেমন: 12">
+
+                <label>Morning Shift:</label>
+                <input type="text" name="morning_shift" placeholder="যেমন: 08:00 am বা Full time বা Off">
+
+                <label>Afternoon Shift:</label>
+                <input type="text" name="afternoon_shift" placeholder="যেমন: 02:00 pm বা -">
+
+                <label>Remarks:</label>
+                <input type="text" name="remarks" placeholder="ঐচ্ছিক">
+
+                <button type="submit" class="btn btn-primary btn-full">তালিকায় যোগ করুন</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- কর্মচারী এডিট করার মোডাল -->
+    <div id="editModal" class="modal no-export">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('editModal')">&times;</span>
+            <h2>✏️ কর্মচারীর তথ্য এডিট করুন</h2>
+            <form id="editForm" method="POST">
+                <label>নাম (Name):</label>
+                <input type="text" id="edit_name" name="name" required>
+
+                <label>পদবী (Designation):</label>
+                <input type="text" id="edit_designation" name="designation" required>
+
+                <label>সিরিয়াল অবস্থান (Sl. No):</label>
+                <input type="number" id="edit_position" name="position" min="1" required>
+
+                <label>Morning Shift:</label>
+                <input type="text" id="edit_morning" name="morning_shift">
+
+                <label>Afternoon Shift:</label>
+                <input type="text" id="edit_afternoon" name="afternoon_shift">
+
+                <label>Remarks:</label>
+                <input type="text" id="edit_remarks" name="remarks">
+
+                <button type="submit" class="btn btn-primary btn-full">আপডেট সেভ করুন</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openAddModal() {
+            document.getElementById("addModal").style.display = "flex";
+        }
+
+        function openEditModal(id, name, desig, morning, afternoon, remarks, pos) {
+            document.getElementById("editForm").action = "/edit_employee/" + id;
+            document.getElementById("edit_name").value = name;
+            document.getElementById("edit_designation").value = desig;
+            document.getElementById("edit_morning").value = morning;
+            document.getElementById("edit_afternoon").value = afternoon;
+            document.getElementById("edit_remarks").value = remarks;
+            document.getElementById("edit_position").value = pos;
+            document.getElementById("editModal").style.display = "flex";
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = "none";
+        }
+
+        function submitPost(url) {
+            const form = document.getElementById("helperForm");
+            form.action = url;
+            form.submit();
+        }
+
+        function confirmDelete(url, name) {
+            if (confirm("আপনি কি নিশ্চিতভাবে '" + name + "'-কে তালিকা থেকে ডিলিট করতে চান?")) {
+                submitPost(url);
+            }
+        }
+
+        function renderSheetCanvas() {
+            const sheet = document.getElementById("schedule-sheet");
+            return html2canvas(sheet, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: "#ffffff",
+                windowWidth: 1050,
+                onclone: function(clonedDoc) {
+                    const noExports = clonedDoc.querySelectorAll(".no-export");
+                    noExports.forEach(el => el.style.display = "none");
+
+                    const clonedSheet = clonedDoc.getElementById("schedule-sheet");
+                    clonedSheet.style.width = "950px";
+                    clonedSheet.style.maxWidth = "950px";
+                    clonedSheet.style.margin = "0 auto";
+                    clonedSheet.style.borderRadius = "0px";
+
+                    const inputs = clonedSheet.querySelectorAll("input.cell-input, input.date-input");
+                    inputs.forEach(inp => {
+                        const span = clonedDoc.createElement("span");
+                        span.textContent = inp.value;
+                        span.style.fontWeight = inp.classList.contains("date-input") ? "700" : "600";
+                        span.style.color = "#0f172a";
+                        span.style.fontSize = "13px";
+                        inp.parentNode.replaceChild(span, inp);
+                    });
+                }
+            });
+        }
+
+        // ১. পরিষ্কার JPG নামে ডাউনলোড (একটাই .jpg থাকবে)
+        function downloadScheduleImage() {
+            renderSheetCanvas().then(canvas => {
+                canvas.toBlob(function(blob) {
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    const dateVal = document.querySelector(".date-input")?.value || document.querySelector(".date-text")?.textContent || "schedule";
+                    const cleanDate = dateVal.replace(/[^a-zA-Z0-9]/g, "_");
+                    link.download = "Hospital_Schedule_" + cleanDate + ".jpg";
+                    link.href = url;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }, "image/jpeg", 0.92);
+            });
+        }
+
+        // ২. সরাসরি কপি করে WhatsApp-এ Ctrl+V করার জন্য (কম্পিউটারে http://127.0.0.1:5000 থেকে কাজ করবে)
+        function copyScheduleImage() {
+            renderSheetCanvas().then(canvas => {
+                canvas.toBlob(async function(blob) {
+                    try {
+                        await navigator.clipboard.write([
+                            new ClipboardItem({ "image/png": blob })
+                        ]);
+                        alert("ছবি কপি হয়েছে! এখন WhatsApp-এ গিয়ে Ctrl+V (Paste) করুন।");
+                    } catch (err) {
+                        alert("কপি করতে পারেনি (http://127.0.0.1:5000 থেকে খুলুন অথবা 'ছবি ডাউনলোড (JPG)' ব্যবহার করুন)।");
+                    }
+                }, "image/png");
+            });
+        }
+
+        window.onclick = function(event) {
+            if (event.target.classList.contains("modal")) {
+                event.target.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>
