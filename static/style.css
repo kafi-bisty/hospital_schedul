@@ -496,3 +496,176 @@ body {
         padding: 10px 14px;
     }
 }
+/* ধাপ ২: সার্চ, ফিল্টার ও প্রিন্ট স্টাইল */
+.table-toolbar {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: #ffffff;
+}
+
+.search-box {
+    position: relative;
+    flex: 1;
+    min-width: 220px;
+    max-width: 340px;
+}
+
+.search-input {
+    width: 100%;
+    padding: 8px 12px 8px 34px;
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    font-size: 0.86rem;
+    background: #f8fafc;
+    outline: none;
+}
+.search-input:focus {
+    border-color: var(--primary);
+    background: #ffffff;
+}
+
+.search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.filter-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.filter-select {
+    padding: 7px 12px;
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    outline: none;
+}
+
+/* ধাপ ২: সার্চ, ফিল্টার ও প্রিন্ট স্টাইল */
+.table-toolbar {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: #ffffff;
+}
+
+.search-box {
+    position: relative;
+    flex: 1;
+    min-width: 220px;
+    max-width: 340px;
+}
+
+.search-input {
+    width: 100%;
+    padding: 8px 12px 8px 34px;
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    font-size: 0.86rem;
+    background: #f8fafc;
+    outline: none;
+}
+.search-input:focus {
+    border-color: var(--primary);
+    background: #ffffff;
+}
+
+.search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.filter-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.filter-select {
+    padding: 7px 12px;
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    outline: none;
+}
+
+/* প্রিন্ট করার সময় শুধু পরিষ্কার শিট প্রিন্ট হবে */
+@media print {
+    body { background: #ffffff; display: block; }
+    .no-export, .sidebar, .top-header, .save-bar, .table-toolbar { display: none !important; }
+    .main-content { margin-left: 0 !important; padding: 0 !important; }
+    .container { padding: 0 !important; max-width: 100% !important; }
+    .hero-card, .table-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+}
+/* ধাপ ৩: Dashboard, Attendance ও Reports স্টাইল */
+.section-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.info-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.info-card h3 {
+    font-size: 1rem;
+    color: var(--text-dark);
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.list-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px dashed #f1f5f9;
+    font-size: 0.88rem;
+}
+.list-row:last-child { border-bottom: none; }
+
+.count-pill {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+}

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Staff Schedule - Patient Care Hospital</title>
+    <title>{{ app_info.hospital_name }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
@@ -19,11 +19,11 @@
             </div>
         </div>
         <nav class="nav-menu">
-            <a href="#" class="nav-item" onclick="alert('ধাপ ৩-এ Dashboard চালু করা হবে')">📊 Dashboard</a>
-            <a href="{{ url_for('index') }}" class="nav-item active">📅 Staff Schedule</a>
-            <a href="#" class="nav-item" onclick="alert('ধাপ ৩-এ Attendance History চালু করা হবে')">🕒 Attendance</a>
-            <a href="#" class="nav-item" onclick="alert('ধাপ ৩-এ Reports চালু করা হবে')">📄 Reports</a>
-            <a href="#" class="nav-item" onclick="alert('ধাপ ৪-এ Settings চালু করা হবে')">⚙️ Settings</a>
+            <a href="{{ url_for('dashboard') }}" class="nav-item {% if active_tab == 'dashboard' %}active{% endif %}">📊 Dashboard</a>
+            <a href="{{ url_for('index') }}" class="nav-item {% if active_tab == 'schedule' %}active{% endif %}">📅 Staff Schedule</a>
+            <a href="{{ url_for('attendance') }}" class="nav-item {% if active_tab == 'attendance' %}active{% endif %}">🕒 Attendance</a>
+            <a href="{{ url_for('reports') }}" class="nav-item {% if active_tab == 'reports' %}active{% endif %}">📄 Reports</a>
+            <a href="{{ url_for('settings') }}" class="nav-item {% if active_tab == 'settings' %}active{% endif %}">⚙️ Settings</a>
         </nav>
     </aside>
 
@@ -37,6 +37,7 @@
 
                 {% if mode == 'admin' %}
                     <a href="{{ url_for('index', mode='view') }}" class="btn btn-outline">👁️ Staff View</a>
+                    <a href="{{ url_for('logout') }}" class="btn btn-outline">🚪 Logout</a>
                 {% else %}
                     <a href="{{ url_for('index', mode='admin') }}" class="btn btn-outline">✏️ Edit Mode (Admin)</a>
                 {% endif %}
@@ -56,11 +57,15 @@
             </div>
 
             <div class="header-right">
-                {% if mode == 'admin' %}
-                    <button type="button" class="btn btn-primary" onclick="openAddModal()">➕ নতুন কর্মচারী</button>
+                {% if active_tab == 'schedule' %}
+                    {% if mode == 'admin' %}
+                        <button type="button" class="btn btn-primary" onclick="openAddModal()">➕ নতুন কর্মচারী</button>
+                    {% endif %}
+                    <button type="button" class="btn btn-primary" onclick="copyScheduleImage()">📋 ছবি for WhatsApp</button>
+                    <button type="button" class="btn btn-whatsapp" onclick="downloadScheduleImage()">📥 ছবি ডাউনলোড (JPG)</button>
+                {% else %}
+                    <button type="button" class="btn btn-outline" onclick="window.print()">🖨️ Print</button>
                 {% endif %}
-                <button type="button" class="btn btn-primary" onclick="copyScheduleImage()">📋 ছবি for WhatsApp</button>
-                <button type="button" class="btn btn-whatsapp" onclick="downloadScheduleImage()">📥 ছবি ডাউনলোড (JPG)</button>
             </div>
         </header>
 
@@ -75,129 +80,302 @@
                 {% endif %}
             {% endwith %}
 
-            <form action="{{ url_for('update_all') }}" method="POST" id="bulkForm">
-                <!-- এই পুরো অংশটি WhatsApp ইমেজ হিসেবে ক্যাপচার হবে -->
-                <div id="schedule-sheet">
+            {% if active_tab == 'dashboard' %}
+                <div class="hero-card">
+                    <div class="hero-left">
+                        <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" class="hospital-logo">
+                        <div>
+                            <h1 class="hero-title">{{ app_info.hospital_name }}</h1>
+                            <p class="hero-address">📍 {{ app_info.hospital_address }} &bull; ওভারভিউ ড্যাশবোর্ড</p>
+                            <div class="hero-badges">
+                                <span class="pill-title">Active Date: {{ current_date }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-box"><div class="stat-label">Total Employees</div><div class="stat-value">{{ stats.total }}</div></div>
+                        <div class="stat-box"><div class="stat-label">Active Today</div><div class="stat-value">{{ stats.active }}</div></div>
+                        <div class="stat-box"><div class="stat-label">Morning Shift</div><div class="stat-value">{{ stats.morning }}</div></div>
+                        <div class="stat-box"><div class="stat-label">Afternoon Shift</div><div class="stat-value">{{ stats.afternoon }}</div></div>
+                    </div>
+                </div>
 
-                    <!-- হসপিটাল হিরো কার্ড + ৪টি স্ট্যাট বক্স -->
-                    <div class="hero-card">
-                        <div class="hero-left">
-                            <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" class="hospital-logo">
-                            <div>
-                                <h1 class="hero-title">Patient Care Hospital &amp; Diagnostic Center</h1>
-                                <p class="hero-address">📍 College Road, Barguna</p>
-                                <div class="hero-badges">
-                                    <span class="pill-title">Daily Schedule of Employee</span>
-                                    <span class="pill-date">
-                                        Date:
-                                        {% if mode == 'admin' %}
-                                            <input type="text" name="schedule_date" value="{{ schedule_date }}" class="date-input">
-                                        {% else %}
-                                            <span>{{ schedule_date }}</span>
-                                        {% endif %}
-                                    </span>
+                <div class="section-grid">
+                    <div class="info-card">
+                        <h3>👥 পদবী অনুযায়ী কর্মচারী সংখ্যা</h3>
+                        {% for desig, cnt in desig_counts %}
+                            <div class="list-row">
+                                <span>{{ desig }}</span>
+                                <span class="count-pill">{{ cnt }} জন</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="info-card">
+                        <h3>⚡ দ্রুত কাজ করুন (Quick Actions)</h3>
+                        <div style="display:flex; flex-direction:column; gap:10px;">
+                            <a href="{{ url_for('index', mode='admin') }}" class="btn btn-primary">✏️ আজকের শিডিউল এডিট করুন</a>
+                            <a href="{{ url_for('attendance') }}" class="btn btn-outline">🕒 আগের দিনের হাজিরা শিট দেখুন</a>
+                            <a href="{{ url_for('reports') }}" class="btn btn-outline">📄 আজকের শিফট রিপোর্ট দেখুন</a>
+                            <a href="{{ url_for('settings') }}" class="btn btn-outline">⚙️ হসপিটাল ও পাসওয়ার্ড সেটিংস</a>
+                        </div>
+                    </div>
+                </div>
+
+            {% elif active_tab == 'attendance' %}
+                <div class="table-card">
+                    <div class="table-toolbar">
+                        <h3>🕒 সংরক্ষিত আগের দিনের হাজিরা শিটসমূহ</h3>
+                        <a href="{{ url_for('index') }}" class="btn btn-outline">← বর্তমান শিডিউলে ফিরুন</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="schedule-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Total Staff</th>
+                                    <th>Active Duty</th>
+                                    <th>Morning</th>
+                                    <th>Afternoon</th>
+                                    <th>Last Saved</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for rec in history_records %}
+                                <tr>
+                                    <td class="emp-name">📅 {{ rec.schedule_date }}</td>
+                                    <td>{{ rec.total }}</td>
+                                    <td><span class="badge-fulltime">{{ rec.active }} জন</span></td>
+                                    <td>{{ rec.morning }}</td>
+                                    <td>{{ rec.afternoon }}</td>
+                                    <td style="color:var(--text-muted); font-size:0.8rem;">{{ rec.saved_at }}</td>
+                                    <td><a href="{{ url_for('index', date=rec.schedule_date) }}" class="btn btn-primary">👁️ শিট দেখুন / ডাউনলোড</a></td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="7" style="text-align:center; padding:25px; color:var(--text-muted);">
+                                        এখনো কোনো দিনের শিট আর্কাইভ হয়নি।
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            {% elif active_tab == 'reports' %}
+                <div class="hero-card">
+                    <div class="hero-left">
+                        <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" class="hospital-logo">
+                        <div>
+                            <h1 class="hero-title">Daily Shift Summary Report</h1>
+                            <p class="hero-address">{{ app_info.hospital_name }} &bull; Date: <b>{{ current_date }}</b></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-grid">
+                    <div class="info-card">
+                        <h3>🌟 Full Time Duty ({{ report_data.full_time|length }} জন)</h3>
+                        {% for emp in report_data.full_time %}
+                            <div class="list-row">
+                                <span><b>{{ emp.name }}</b> <small>({{ emp.designation }})</small></span>
+                                <span class="badge-fulltime">{{ emp.morning_shift }}</span>
+                            </div>
+                        {% else %}<p style="color:var(--text-muted);">নেই</p>{% endfor %}
+                    </div>
+
+                    <div class="info-card">
+                        <h3>☀️ Morning Shift ({{ report_data.morning_list|length }} জন)</h3>
+                        {% for emp in report_data.morning_list %}
+                            <div class="list-row">
+                                <span><b>{{ emp.name }}</b> <small>({{ emp.designation }})</small></span>
+                                <span class="count-pill">{{ emp.morning_shift }}</span>
+                            </div>
+                        {% else %}<p style="color:var(--text-muted);">নেই</p>{% endfor %}
+                    </div>
+
+                    <div class="info-card">
+                        <h3>🌙 Afternoon / Night Shift ({{ report_data.afternoon_list|length }} জন)</h3>
+                        {% for emp in report_data.afternoon_list %}
+                            <div class="list-row">
+                                <span><b>{{ emp.name }}</b> <small>({{ emp.designation }})</small></span>
+                                <span class="count-pill">{{ emp.afternoon_shift }}</span>
+                            </div>
+                        {% else %}<p style="color:var(--text-muted);">নেই</p>{% endfor %}
+                    </div>
+
+                    <div class="info-card">
+                        <h3>⏸️ Off / Unassigned ({{ report_data.off_list|length }} জন)</h3>
+                        {% for emp in report_data.off_list %}
+                            <div class="list-row">
+                                <span><b>{{ emp.name }}</b> <small>({{ emp.designation }})</small></span>
+                                <span class="badge-off">{{ emp.morning_shift or 'Off' }}</span>
+                            </div>
+                        {% else %}<p style="color:var(--text-muted);">নেই</p>{% endfor %}
+                    </div>
+                </div>
+
+            {% elif active_tab == 'settings' %}
+                <div class="info-card" style="max-width:520px; margin:0 auto;">
+                    <h3>⚙️ হসপিটাল ও সিস্টেম সেটিংস</h3>
+                    <form action="{{ url_for('settings') }}" method="POST" style="display:flex; flex-direction:column; gap:12px;">
+                        <div>
+                            <label style="font-size:0.85rem; font-weight:600;">হসপিটালের নাম:</label>
+                            <input type="text" name="hospital_name" value="{{ app_info.hospital_name }}" class="cell-input" style="margin-top:4px;" required>
+                        </div>
+                        <div>
+                            <label style="font-size:0.85rem; font-weight:600;">ঠিকানা:</label>
+                            <input type="text" name="hospital_address" value="{{ app_info.hospital_address }}" class="cell-input" style="margin-top:4px;" required>
+                        </div>
+                        <div>
+                            <label style="font-size:0.85rem; font-weight:600;">ফুটার স্লোগান:</label>
+                            <input type="text" name="hospital_slogan" value="{{ app_info.hospital_slogan }}" class="cell-input" style="margin-top:4px;" required>
+                        </div>
+                        <div>
+                            <label style="font-size:0.85rem; font-weight:600;">নতুন Admin পিন (পরিবর্তন করতে না চাইলে ফাঁকা রাখুন):</label>
+                            <input type="password" name="new_pin" placeholder="নতুন পিন লিখুন" class="cell-input" style="margin-top:4px;">
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="justify-content:center; padding:10px;">💾 সেটিংস সেভ করুন</button>
+                    </form>
+                </div>
+
+            {% else %}
+                <form action="{{ url_for('update_all') }}" method="POST" id="bulkForm">
+                    <div id="schedule-sheet">
+                        <div class="hero-card">
+                            <div class="hero-left">
+                                <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" class="hospital-logo">
+                                <div>
+                                    <h1 class="hero-title">{{ app_info.hospital_name }}</h1>
+                                    <p class="hero-address">📍 {{ app_info.hospital_address }}</p>
+                                    <div class="hero-badges">
+                                        <span class="pill-title">Daily Schedule of Employee</span>
+                                        <span class="pill-date">
+                                            Date:
+                                            {% if mode == 'admin' %}
+                                                <input type="text" name="schedule_date" value="{{ schedule_date }}" class="date-input">
+                                            {% else %}
+                                                <span>{{ schedule_date }}</span>
+                                            {% endif %}
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
+
+                            <div class="stats-grid">
+                                <div class="stat-box"><div class="stat-label">Total Employees</div><div class="stat-value" id="stat-total">{{ employees|length }}</div></div>
+                                <div class="stat-box"><div class="stat-label">Active Today</div><div class="stat-value" id="stat-active">0</div></div>
+                                <div class="stat-box"><div class="stat-label">Morning Shift</div><div class="stat-value" id="stat-morning">0</div></div>
+                                <div class="stat-box"><div class="stat-label">Afternoon Shift</div><div class="stat-value" id="stat-afternoon">0</div></div>
+                            </div>
                         </div>
 
-                        <div class="stats-grid">
-                            <div class="stat-box">
-                                <div class="stat-label">Total Employees</div>
-                                <div class="stat-value" id="stat-total">{{ employees|length }}</div>
+                        <div class="table-card">
+                            <div class="table-toolbar no-export">
+                                <div class="search-box">
+                                    <span class="search-icon">🔍</span>
+                                    <input type="text" id="searchInput" class="search-input" placeholder="Search by name or designation..." onkeyup="filterTable()">
+                                </div>
+
+                                <div class="filter-controls">
+                                    <select id="morningFilter" class="filter-select" onchange="filterTable()">
+                                        <option value="all">Morning Shift (All)</option>
+                                        <option value="active">Morning: Active Only</option>
+                                        <option value="fulltime">Morning: Full time</option>
+                                        <option value="off">Morning: Off / None</option>
+                                    </select>
+
+                                    <select id="afternoonFilter" class="filter-select" onchange="filterTable()">
+                                        <option value="all">Afternoon Shift (All)</option>
+                                        <option value="active">Afternoon: Active Only</option>
+                                        <option value="off">Afternoon: Off / None</option>
+                                    </select>
+
+                                    <button type="button" class="btn btn-outline" onclick="window.print()">🖨️ Export / Print</button>
+                                </div>
                             </div>
-                            <div class="stat-box">
-                                <div class="stat-label">Active Today</div>
-                                <div class="stat-value" id="stat-active">0</div>
+
+                            <div class="table-responsive">
+                                <table class="schedule-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-sl">Sl.</th>
+                                            <th>Employee</th>
+                                            <th>Designation</th>
+                                            <th>Morning Shift (From - To)</th>
+                                            <th>Afternoon Shift (From - To)</th>
+                                            <th>Status / Remarks</th>
+                                            {% if mode == 'admin' %}
+                                                <th class="no-export">Action</th>
+                                            {% endif %}
+                                        </tr>
+                                    </thead>
+                                    <tbody id="scheduleBody">
+                                        {% for emp in employees %}
+                                        <tr class="emp-row"
+                                            data-name="{{ emp.name|lower }}"
+                                            data-desig="{{ emp.designation|lower }}"
+                                            data-morning="{{ emp.morning_shift|lower }}"
+                                            data-afternoon="{{ emp.afternoon_shift|lower }}">
+                                            <td class="col-sl">{{ '%02d'|format(emp.sort_order) }}</td>
+                                            <td class="emp-name">{{ emp.name }}</td>
+                                            <td><span class="badge-desig">{{ emp.designation }}</span></td>
+
+                                            {% if mode == 'admin' %}
+                                                <td>
+                                                    <input type="hidden" name="emp_id" value="{{ emp.id }}">
+                                                    <input type="text" name="morning_{{ emp.id }}" value="{{ emp.morning_shift }}" class="cell-input" placeholder="-">
+                                                </td>
+                                                <td>
+                                                    <input type="text" name="afternoon_{{ emp.id }}" value="{{ emp.afternoon_shift }}" class="cell-input" placeholder="-">
+                                                </td>
+                                                <td>
+                                                    <input type="text" name="remarks_{{ emp.id }}" value="{{ emp.remarks }}" class="cell-input" placeholder="On Duty / Off">
+                                                </td>
+                                                <td class="no-export">
+                                                    <div class="action-buttons">
+                                                        <button type="button" class="btn-icon" title="Edit"
+                                                            onclick="openEditModal('{{ emp.id }}', '{{ emp.name|e }}', '{{ emp.designation|e }}', '{{ emp.morning_shift|e }}', '{{ emp.afternoon_shift|e }}', '{{ emp.remarks|e }}', '{{ emp.sort_order }}')">✏️</button>
+                                                        <button type="button" class="btn-icon" title="Up" onclick="submitPost('{{ url_for('move_employee', emp_id=emp.id, direction='up') }}')">▲</button>
+                                                        <button type="button" class="btn-icon" title="Down" onclick="submitPost('{{ url_for('move_employee', emp_id=emp.id, direction='down') }}')">▼</button>
+                                                        <button type="button" class="btn-icon btn-del" title="Delete" onclick="confirmDelete('{{ url_for('delete_employee', emp_id=emp.id) }}', '{{ emp.name|e }}')">🗑️</button>
+                                                    </div>
+                                                </td>
+                                            {% else %}
+                                                <td>
+                                                    {% if emp.morning_shift|lower == 'full time' %}
+                                                        <span class="badge-fulltime">{{ emp.morning_shift }}</span>
+                                                    {% elif emp.morning_shift|lower == 'off' %}
+                                                        <span class="badge-off">{{ emp.morning_shift }}</span>
+                                                    {% else %}
+                                                        {{ emp.morning_shift or '-' }}
+                                                    {% endif %}
+                                                </td>
+                                                <td>{{ emp.afternoon_shift or '-' }}</td>
+                                                <td>{{ emp.remarks or '-' }}</td>
+                                            {% endif %}
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
                             </div>
-                            <div class="stat-box">
-                                <div class="stat-label">Morning Shift</div>
-                                <div class="stat-value" id="stat-morning">0</div>
-                            </div>
-                            <div class="stat-box">
-                                <div class="stat-label">Afternoon Shift</div>
-                                <div class="stat-value" id="stat-afternoon">0</div>
+
+                            <div class="sheet-footer">
+                                <span>🏥 {{ app_info.hospital_name }}</span>
+                                <span>{{ app_info.hospital_slogan }}</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- আধুনিক টেবিল কার্ড -->
-                    <div class="table-card">
-                        <div class="table-responsive">
-                            <table class="schedule-table">
-                                <thead>
-                                    <tr>
-                                        <th class="col-sl">Sl.</th>
-                                        <th>Employee</th>
-                                        <th>Designation</th>
-                                        <th>Morning Shift (From - To)</th>
-                                        <th>Afternoon Shift (From - To)</th>
-                                        <th>Status / Remarks</th>
-                                        {% if mode == 'admin' %}
-                                            <th class="no-export">Action</th>
-                                        {% endif %}
-                                    </tr>
-                                </thead>
-                                <tbody id="scheduleBody">
-                                    {% for emp in employees %}
-                                    <tr class="emp-row"
-                                        data-morning="{{ emp.morning_shift|lower }}"
-                                        data-afternoon="{{ emp.afternoon_shift|lower }}">
-                                        <td class="col-sl">{{ '%02d'|format(emp.sort_order) }}</td>
-                                        <td class="emp-name">{{ emp.name }}</td>
-                                        <td><span class="badge-desig">{{ emp.designation }}</span></td>
-
-                                        {% if mode == 'admin' %}
-                                            <td>
-                                                <input type="hidden" name="emp_id" value="{{ emp.id }}">
-                                                <input type="text" name="morning_{{ emp.id }}" value="{{ emp.morning_shift }}" class="cell-input" placeholder="-">
-                                            </td>
-                                            <td>
-                                                <input type="text" name="afternoon_{{ emp.id }}" value="{{ emp.afternoon_shift }}" class="cell-input" placeholder="-">
-                                            </td>
-                                            <td>
-                                                <input type="text" name="remarks_{{ emp.id }}" value="{{ emp.remarks }}" class="cell-input" placeholder="On Duty / Off">
-                                            </td>
-                                            <td class="no-export">
-                                                <div class="action-buttons">
-                                                    <button type="button" class="btn-icon" title="Edit"
-                                                        onclick="openEditModal('{{ emp.id }}', '{{ emp.name|e }}', '{{ emp.designation|e }}', '{{ emp.morning_shift|e }}', '{{ emp.afternoon_shift|e }}', '{{ emp.remarks|e }}', '{{ emp.sort_order }}')">✏️</button>
-                                                    <button type="button" class="btn-icon" title="Up" onclick="submitPost('{{ url_for('move_employee', emp_id=emp.id, direction='up') }}')">▲</button>
-                                                    <button type="button" class="btn-icon" title="Down" onclick="submitPost('{{ url_for('move_employee', emp_id=emp.id, direction='down') }}')">▼</button>
-                                                    <button type="button" class="btn-icon btn-del" title="Delete" onclick="confirmDelete('{{ url_for('delete_employee', emp_id=emp.id) }}', '{{ emp.name|e }}')">🗑️</button>
-                                                </div>
-                                            </td>
-                                        {% else %}
-                                            <td>
-                                                {% if emp.morning_shift|lower == 'full time' %}
-                                                    <span class="badge-fulltime">{{ emp.morning_shift }}</span>
-                                                {% elif emp.morning_shift|lower == 'off' %}
-                                                    <span class="badge-off">{{ emp.morning_shift }}</span>
-                                                {% else %}
-                                                    {{ emp.morning_shift or '-' }}
-                                                {% endif %}
-                                            </td>
-                                            <td>{{ emp.afternoon_shift or '-' }}</td>
-                                            <td>{{ emp.remarks or '-' }}</td>
-                                        {% endif %}
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <div class="sheet-footer">
-                            <span>🏥 Patient Care Hospital &amp; Diagnostic Center</span>
-                            <span>Better Care &bull; Healthier Community</span>
-                        </div>
+                    {% if mode == 'admin' %}
+                    <div class="save-bar no-export">
+                        <button type="submit" class="btn btn-save-all">💾 সব শিফট ও তারিখ সেভ করুন</button>
                     </div>
-                </div>
-
-                {% if mode == 'admin' %}
-                <div class="save-bar no-export">
-                    <button type="submit" class="btn btn-save-all">💾 সব শিফট ও তারিখ সেভ করুন</button>
-                </div>
-                {% endif %}
-            </form>
+                    {% endif %}
+                </form>
+            {% endif %}
         </div>
     </div>
 
@@ -250,8 +428,9 @@
     </div>
 
     <script>
-        // ৪টি স্ট্যাট বক্সের হিসাব অটোমেটিক বের করা
         (function calculateStats() {
+            const totalEl = document.getElementById("stat-total");
+            if (!totalEl) return;
             const rows = document.querySelectorAll(".emp-row");
             let active = 0, morning = 0, afternoon = 0;
             rows.forEach(row => {
@@ -267,6 +446,35 @@
             document.getElementById("stat-morning").textContent = morning;
             document.getElementById("stat-afternoon").textContent = afternoon;
         })();
+
+        function filterTable() {
+            const query = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+            const mFilter = document.getElementById("morningFilter")?.value || "all";
+            const aFilter = document.getElementById("afternoonFilter")?.value || "all";
+
+            document.querySelectorAll(".emp-row").forEach(row => {
+                const name = row.dataset.name || "";
+                const desig = row.dataset.desig || "";
+
+                const mInput = row.querySelector("input[name^='morning_']");
+                const aInput = row.querySelector("input[name^='afternoon_']");
+                const mVal = (mInput ? mInput.value : row.dataset.morning || "").toLowerCase().trim();
+                const aVal = (aInput ? aInput.value : row.dataset.afternoon || "").toLowerCase().trim();
+
+                const matchSearch = !query || name.includes(query) || desig.includes(query);
+
+                let matchMorning = true;
+                if (mFilter === "active") matchMorning = mVal && mVal !== "-" && mVal !== "off";
+                else if (mFilter === "fulltime") matchMorning = mVal.includes("full");
+                else if (mFilter === "off") matchMorning = mVal === "off" || mVal === "-" || mVal === "";
+
+                let matchAfternoon = true;
+                if (aFilter === "active") matchAfternoon = aVal && aVal !== "-" && aVal !== "off";
+                else if (aFilter === "off") matchAfternoon = aVal === "off" || aVal === "-" || aVal === "";
+
+                row.style.display = (matchSearch && matchMorning && matchAfternoon) ? "" : "none";
+            });
+        }
 
         function openAddModal() { document.getElementById("addModal").style.display = "flex"; }
         function openEditModal(id, name, desig, morning, afternoon, remarks, pos) {

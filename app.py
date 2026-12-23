@@ -1,6 +1,7 @@
 import os
 import json
 import sqlite3
+from collections import Counter
 from datetime import datetime
 from flask import Flask, render_template, render_template_string, request, redirect, url_for, flash, session
 
@@ -14,7 +15,6 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
-# পাসওয়ার্ড pcare করা হলো
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "pcare")
 
 INITIAL_EMPLOYEES = [
@@ -97,7 +97,6 @@ def init_db():
         )
     """)
 
-    # আগের দিনের হাজিরা শিট সেভ রাখার টেবিল
     cur.execute("""
         CREATE TABLE IF NOT EXISTS schedule_history (
             schedule_date TEXT PRIMARY KEY,
@@ -136,6 +135,43 @@ def resequence_orders(conn, is_pg):
     conn.commit()
 
 
+def compute_stats(employees):
+    total = len(employees)
+    active = morning = afternoon = 0
+    for emp in employees:
+        m = (emp["morning_shift"] or "").strip().lower()
+        a = (emp["afternoon_shift"] or "").strip().lower()
+        m_ok = bool(m and m != "-" and m != "off")
+        a_ok = bool(a and a != "-" and a != "off")
+        if m_ok:
+            morning += 1
+        if a_ok:
+            afternoon += 1
+        if m_ok or a_ok:
+            active += 1
+    return {"total": total, "active": active, "morning": morning, "afternoon": afternoon}
+
+
+def get_common_context(cur):
+    cur.execute("SELECT key, value FROM settings")
+    s = {r["key"]: r["value"] for r in cur.fetchall()}
+    current_date = s.get("schedule_date", datetime.now().strftime("%d.%m.%Y"))
+    app_info = {
+        "hospital_name": s.get("hospital_name", "Patient Care Hospital & Diagnostic Center"),
+        "hospital_address": s.get("hospital_address", "College Road, Barguna"),
+        "hospital_slogan": s.get("hospital_slogan", "Better Care • Healthier Community"),
+    }
+    cur.execute("SELECT schedule_date FROM schedule_history ORDER BY saved_at DESC")
+    history_dates = [r["schedule_date"] for r in cur.fetchall()]
+    return current_date, history_dates, app_info
+
+
+def get_admin_pin(cur):
+    cur.execute("SELECT value FROM settings WHERE key = 'admin_pin'")
+    row = cur.fetchone()
+    return row["value"] if row and row["value"] else ADMIN_PIN
+
+
 LOGIN_HTML = """
 <!DOCTYPE html>
 <html lang="bn">
@@ -172,11 +208,22 @@ LOGIN_HTML = """
 def admin_login():
     error = None
     if request.method == "POST":
-        if request.form.get("pin") == ADMIN_PIN:
+        conn, _ = get_db()
+        cur = conn.cursor()
+        valid_pin = get_admin_pin(cur)
+        conn.close()
+        if request.form.get("pin") == valid_pin:
             session["is_admin"] = True
             return redirect(url_for("index", mode="admin"))
         error = "ভুল পিন! আবার চেষ্টা করুন।"
     return render_template_string(LOGIN_HTML, error=error)
+
+
+@app.route("/logout")
+def logout():
+    session.pop("is_admin", None)
+    flash("সফলভাবে লগআউট হয়েছেন।", "success")
+    return redirect(url_for("index"))
 
 
 @app.route("/")
@@ -186,33 +233,24 @@ def index():
 
     conn, is_pg = get_db()
     cur = conn.cursor()
+    current_date, history_dates, app_info = get_common_context(cur)
 
-    cur.execute("SELECT value FROM settings WHERE key = 'schedule_date'")
-    date_row = cur.fetchone()
-    current_date = date_row["value"] if date_row else datetime.now().strftime("%d.%m.%Y")
-
-    # সেভ থাকা সব আগের দিনের তারিখ আনা
-    cur.execute("SELECT schedule_date FROM schedule_history ORDER BY saved_at DESC")
-    history_dates = [r["schedule_date"] for r in cur.fetchall()]
-
-    is_history = False
     if selected_date:
         cur.execute(q("SELECT data_json FROM schedule_history WHERE schedule_date = ?", is_pg), (selected_date,))
         hist_row = cur.fetchone()
         if hist_row:
             employees = json.loads(hist_row["data_json"])
-            schedule_date = selected_date
-            mode = "view"
-            is_history = True
             conn.close()
             return render_template(
                 "index.html",
+                active_tab="schedule",
                 employees=employees,
-                schedule_date=schedule_date,
+                schedule_date=selected_date,
                 current_date=current_date,
                 history_dates=history_dates,
-                is_history=is_history,
-                mode=mode
+                app_info=app_info,
+                is_history=True,
+                mode="view"
             )
 
     if requested_mode == "admin" and not session.get("is_admin"):
@@ -226,12 +264,166 @@ def index():
 
     return render_template(
         "index.html",
+        active_tab="schedule",
         employees=employees,
         schedule_date=current_date,
         current_date=current_date,
         history_dates=history_dates,
-        is_history=is_history,
+        app_info=app_info,
+        is_history=False,
         mode=mode
+    )
+
+
+@app.route("/dashboard")
+def dashboard():
+    conn, _ = get_db()
+    cur = conn.cursor()
+    current_date, history_dates, app_info = get_common_context(cur)
+    cur.execute("SELECT * FROM employees ORDER BY sort_order ASC, id ASC")
+    employees = cur.fetchall()
+    conn.close()
+
+    stats = compute_stats(employees)
+    desig_counts = Counter(emp["designation"] for emp in employees).most_common()
+    mode = "admin" if session.get("is_admin") else "view"
+
+    return render_template(
+        "index.html",
+        active_tab="dashboard",
+        stats=stats,
+        desig_counts=desig_counts,
+        schedule_date=current_date,
+        current_date=current_date,
+        history_dates=history_dates,
+        app_info=app_info,
+        is_history=False,
+        mode=mode
+    )
+
+
+@app.route("/attendance")
+def attendance():
+    conn, _ = get_db()
+    cur = conn.cursor()
+    current_date, history_dates, app_info = get_common_context(cur)
+    cur.execute("SELECT schedule_date, data_json, saved_at FROM schedule_history ORDER BY saved_at DESC")
+    rows = cur.fetchall()
+    conn.close()
+
+    records = []
+    for r in rows:
+        emps = json.loads(r["data_json"])
+        st = compute_stats(emps)
+        records.append({
+            "schedule_date": r["schedule_date"],
+            "saved_at": r["saved_at"],
+            "total": st["total"],
+            "active": st["active"],
+            "morning": st["morning"],
+            "afternoon": st["afternoon"]
+        })
+
+    mode = "admin" if session.get("is_admin") else "view"
+    return render_template(
+        "index.html",
+        active_tab="attendance",
+        history_records=records,
+        schedule_date=current_date,
+        current_date=current_date,
+        history_dates=history_dates,
+        app_info=app_info,
+        is_history=False,
+        mode=mode
+    )
+
+
+@app.route("/reports")
+def reports():
+    conn, _ = get_db()
+    cur = conn.cursor()
+    current_date, history_dates, app_info = get_common_context(cur)
+    cur.execute("SELECT * FROM employees ORDER BY sort_order ASC, id ASC")
+    employees = cur.fetchall()
+    conn.close()
+
+    full_time, morning_list, afternoon_list, off_list = [], [], [], []
+    for emp in employees:
+        m = (emp["morning_shift"] or "").strip()
+        a = (emp["afternoon_shift"] or "").strip()
+        ml, al = m.lower(), a.lower()
+
+        if "full" in ml:
+            full_time.append(emp)
+        else:
+            m_ok = bool(ml and ml != "-" and ml != "off")
+            a_ok = bool(al and al != "-" and al != "off")
+            if m_ok:
+                morning_list.append(emp)
+            if a_ok:
+                afternoon_list.append(emp)
+            if not m_ok and not a_ok:
+                off_list.append(emp)
+
+    mode = "admin" if session.get("is_admin") else "view"
+    return render_template(
+        "index.html",
+        active_tab="reports",
+        report_data={
+            "full_time": full_time,
+            "morning_list": morning_list,
+            "afternoon_list": afternoon_list,
+            "off_list": off_list
+        },
+        schedule_date=current_date,
+        current_date=current_date,
+        history_dates=history_dates,
+        app_info=app_info,
+        is_history=False,
+        mode=mode
+    )
+
+
+@app.route("/settings", methods=["GET", "POST"])
+def settings():
+    if not session.get("is_admin"):
+        return redirect(url_for("admin_login"))
+
+    conn, is_pg = get_db()
+    cur = conn.cursor()
+
+    if request.method == "POST":
+        for key in ("hospital_name", "hospital_address", "hospital_slogan"):
+            val = request.form.get(key, "").strip()
+            if val:
+                cur.execute(
+                    q("""INSERT INTO settings (key, value) VALUES (?, ?)
+                         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value""", is_pg),
+                    (key, val)
+                )
+        new_pin = request.form.get("new_pin", "").strip()
+        if new_pin:
+            cur.execute(
+                q("""INSERT INTO settings (key, value) VALUES ('admin_pin', ?)
+                     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value""", is_pg),
+                (new_pin,)
+            )
+        conn.commit()
+        flash("সেটিংস সফলভাবে আপডেট করা হয়েছে!", "success")
+        conn.close()
+        return redirect(url_for("settings"))
+
+    current_date, history_dates, app_info = get_common_context(cur)
+    conn.close()
+    return render_template(
+        "index.html",
+        active_tab="settings",
+        schedule_date=current_date,
+        current_date=current_date,
+        history_dates=history_dates,
+        app_info=app_info,
+        is_history=False,
+        mode="admin"
     )
 
 
@@ -264,7 +456,6 @@ def update_all():
             (morning, afternoon, remarks, int(eid))
         )
 
-    # এই তারিখের শিট History টেবিলে সেভ করে রাখা
     cur.execute("SELECT sort_order, name, designation, morning_shift, afternoon_shift, remarks FROM employees ORDER BY sort_order ASC, id ASC")
     snapshot = [dict(r) for r in cur.fetchall()]
     saved_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
