@@ -2,51 +2,150 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+:root {
+    --bg-main: #f3f6fa;
+    --bg-card: #ffffff;
+    --text-dark: #0f172a;
+    --text-muted: #64748b;
+    --border-light: #e2e8f0;
+    --primary: #1d6fb8;
+    --primary-soft: #eaf3fc;
+    --success: #16a34a;
+    --success-soft: #dcfce7;
 }
 
 body {
-    background-color: #eef4f7;
-    color: #1e293b;
+    background-color: var(--bg-main);
+    color: var(--text-dark);
+    display: flex;
+    min-height: 100vh;
+}
+
+/* বাম পাশের সাইডবার */
+.sidebar {
+    width: 235px;
+    background: var(--bg-card);
+    border-right: 1px solid var(--border-light);
+    display: flex;
+    flex-direction: column;
+    padding: 18px 14px;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 150;
+    transition: transform 0.25s ease;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px 20px;
+    border-bottom: 1px solid var(--border-light);
+    margin-bottom: 14px;
+}
+
+.brand-icon {
+    font-size: 24px;
+}
+
+.brand-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0b3b52;
+    line-height: 1.2;
+}
+
+.brand-sub {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.nav-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #475569;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: 0.15s;
+}
+
+.nav-item:hover {
+    background: #f8fafc;
+    color: var(--text-dark);
+}
+
+.nav-item.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 600;
+    border-left: 3px solid var(--primary);
+}
+
+/* মূল ডান পাশের অংশ */
+.main-content {
+    margin-left: 235px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
     padding-bottom: 80px;
 }
 
-/* টপ কন্ট্রোল বার */
-.top-toolbar {
-    background: #ffffff;
-    padding: 12px 20px;
+/* টপ হেডার বার */
+.top-header {
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-light);
+    padding: 12px 24px;
     display: flex;
-    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     position: sticky;
     top: 0;
     z-index: 100;
 }
 
-.toolbar-left, .toolbar-right {
+.header-left, .header-right {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
 }
 
-.badge-hospital {
-    font-weight: 700;
-    color: #0b4f6c;
-    font-size: 1rem;
+.menu-toggle {
+    display: none;
+    background: #f1f5f9;
+    border: 1px solid var(--border-light);
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 1.1rem;
+    cursor: pointer;
 }
 
 /* বাটন ডিজাইন */
 .btn {
     padding: 8px 14px;
-    border: none;
-    border-radius: 6px;
-    font-size: 0.9rem;
+    border-radius: 8px;
+    font-size: 0.86rem;
     font-weight: 600;
     cursor: pointer;
+    border: 1px solid transparent;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
@@ -54,150 +153,168 @@ body {
     transition: 0.2s;
 }
 
+.btn-outline {
+    background: #ffffff;
+    border-color: var(--border-light);
+    color: #334155;
+}
+.btn-outline:hover { background: #f8fafc; }
+
 .btn-primary {
-    background-color: #0b5d7a;
+    background: var(--primary);
     color: #ffffff;
 }
-.btn-primary:hover { background-color: #08475e; }
+.btn-primary:hover { background: #155a96; }
 
 .btn-whatsapp {
-    background-color: #16a34a;
+    background: var(--success);
     color: #ffffff;
 }
-.btn-whatsapp:hover { background-color: #15803d; }
-
-.btn-outline {
-    background-color: #f1f5f9;
-    color: #0f172a;
-    border: 1px solid #cbd5e1;
-}
-.btn-outline:hover { background-color: #e2e8f0; }
+.btn-whatsapp:hover { background: #15803d; }
 
 .btn-full {
     width: 100%;
     justify-content: center;
     margin-top: 12px;
-    padding: 11px;
+    padding: 10px;
 }
 
-/* ফ্ল্যাশ মেসেজ */
-.flash-container {
-    max-width: 980px;
-    margin: 15px auto 0;
-    padding: 0 12px;
+/* কন্টেইনার ও মেসেজ */
+.container {
+    padding: 20px 24px;
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
 }
+
 .flash {
     padding: 10px 15px;
-    border-radius: 6px;
-    margin-bottom: 8px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-size: 0.9rem;
     font-weight: 500;
 }
 .flash-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
 .flash-error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 
-/* মূল শিট ডিজাইন */
-.page-wrapper {
-    max-width: 1000px;
-    margin: 20px auto;
-    padding: 0 10px;
-}
-
-.schedule-sheet {
-    background: linear-gradient(180deg, #e3f2f9 0%, #ffffff 15%, #ffffff 88%, #dff0f7 100%);
-    border: 2px solid #0b4f6c;
-    border-radius: 10px;
-    padding: 20px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
-}
-
-/* হেডার */
-.sheet-header {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    border-bottom: 3px solid #0b4f6c;
-    padding-bottom: 12px;
-    margin-bottom: 14px;
-}
-
-.logo-circle {
-    width: 60px;
-    height: 60px;
-    background: linear-gradient(135deg, #0b4f6c, #1985a1);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    font-size: 26px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-}
-
-.hospital-info h1 {
-    font-size: 1.65rem;
-    color: #0b3b52;
-    font-weight: 800;
-    line-height: 1.2;
-}
-
-.hospital-info .address {
-    font-size: 1rem;
-    color: #0b4f6c;
-    font-weight: 600;
-    margin-top: 4px;
-}
-
-/* সাব-হেডার (টাইটেল ও তারিখ) */
-.sub-header {
+/* হসপিটাল হিরো কার্ড + ৪টি স্ট্যাট বক্স */
+.hero-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 18px 22px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 14px;
+    gap: 18px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
-.title-pill {
-    background: #103247;
-    color: #ffffff;
-    padding: 7px 22px;
-    border-radius: 25px;
-    font-size: 1.05rem;
-    font-weight: 700;
-}
-
-.date-box {
-    border: 2px solid #0b4f6c;
-    border-radius: 8px;
-    padding: 5px 12px;
-    background: #ffffff;
+.hero-left {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 16px;
 }
 
-.date-label {
+.hospital-logo {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    border-radius: 12px;
+    border: 1px solid var(--border-light);
+    padding: 4px;
+    background: #ffffff;
+}
+
+.hero-title {
+    font-size: 1.25rem;
     font-weight: 700;
-    color: #0b3b52;
+    color: var(--text-dark);
+}
+
+.hero-address {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin: 3px 0 8px;
+}
+
+.hero-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pill-title {
+    background: var(--primary-soft);
+    color: var(--primary);
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.pill-date {
+    background: #f8fafc;
+    border: 1px solid var(--border-light);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-dark);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
 }
 
 .date-input {
     border: none;
-    border-bottom: 1px dashed #64748b;
-    font-size: 0.95rem;
+    border-bottom: 1px dashed #94a3b8;
+    width: 92px;
+    font-size: 0.82rem;
     font-weight: 700;
-    width: 110px;
     text-align: center;
+    background: transparent;
     outline: none;
 }
 
-.date-text {
-    font-weight: 700;
-    color: #0f172a;
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(105px, 1fr));
+    gap: 10px;
 }
 
-/* টেবিল */
+.stat-box {
+    background: #f8fafc;
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+.stat-label {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-bottom: 4px;
+}
+
+.stat-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text-dark);
+}
+
+/* টেবিল কার্ড */
+.table-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
 .table-responsive {
     width: 100%;
     overflow-x: auto;
@@ -206,114 +323,132 @@ body {
 .schedule-table {
     width: 100%;
     border-collapse: collapse;
-    background: #ffffff;
     font-size: 0.88rem;
 }
 
 .schedule-table th {
-    background-color: #103247;
-    color: #ffffff;
-    padding: 8px 6px;
-    border: 1px solid #334155;
-    text-align: center;
+    background: #f8fafc;
+    color: #475569;
     font-weight: 600;
+    font-size: 0.8rem;
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-light);
+    white-space: nowrap;
 }
 
 .schedule-table td {
-    border: 1px solid #475569;
-    padding: 5px 7px;
+    padding: 11px 14px;
+    border-bottom: 1px solid #f1f5f9;
     vertical-align: middle;
 }
 
-.schedule-table tbody tr:nth-child(even) {
-    background-color: #f8fafc;
+.schedule-table tbody tr:hover {
+    background: #f8fafc;
 }
 
-.text-center { text-align: center; }
-.font-bold { font-weight: 700; }
-.font-medium { font-weight: 600; }
+.col-sl { width: 55px; color: var(--text-muted); font-weight: 600; }
+.emp-name { font-weight: 600; color: var(--text-dark); }
 
-.col-sl { width: 42px; }
-.col-name { min-width: 170px; }
-.col-desig { min-width: 150px; }
-.col-shift { min-width: 115px; }
-.col-remarks { min-width: 90px; }
+/* ব্যাজ ডিজাইন */
+.badge-desig {
+    display: inline-block;
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #dbeafe;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.badge-fulltime {
+    display: inline-block;
+    background: var(--success-soft);
+    color: #15803d;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.badge-off {
+    display: inline-block;
+    background: #fee2e2;
+    color: #b91c1c;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
 
 .cell-input {
     width: 100%;
-    padding: 4px 6px;
+    min-width: 105px;
+    padding: 6px 8px;
     border: 1px solid #cbd5e1;
-    border-radius: 4px;
-    text-align: center;
-    font-size: 0.85rem;
+    border-radius: 6px;
+    font-size: 0.84rem;
     background: #ffffff;
 }
 .cell-input:focus {
     outline: none;
-    border-color: #0b5d7a;
-    background: #f0f9ff;
+    border-color: var(--primary);
 }
 
 /* অ্যাকশন বাটন */
 .action-buttons {
     display: flex;
-    justify-content: center;
     gap: 4px;
 }
 
 .btn-icon {
-    border: none;
-    background: #e2e8f0;
-    padding: 4px 6px;
-    border-radius: 4px;
+    border: 1px solid var(--border-light);
+    background: #f8fafc;
+    padding: 4px 7px;
+    border-radius: 6px;
     cursor: pointer;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
 }
-.btn-icon:hover { background: #cbd5e1; }
-.btn-del:hover { background: #fecaca; }
+.btn-icon:hover { background: #e2e8f0; }
+.btn-del:hover { background: #fee2e2; }
 
-/* ফুটার */
+/* ফুটার ও সেভ বার */
 .sheet-footer {
-    margin-top: 16px;
-    padding-top: 10px;
-    border-top: 2px solid #0b4f6c;
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-top: 1px solid var(--border-light);
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    color: #0b3b52;
-    font-weight: 700;
-    font-size: 1.05rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-weight: 600;
 }
 
-/* নিচের সেভ বাটন */
 .save-bar {
     position: fixed;
-    bottom: 15px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 90;
+    bottom: 18px;
+    right: 24px;
+    z-index: 95;
 }
 
 .btn-save-all {
-    background: #0b4f6c;
+    background: var(--primary);
     color: #ffffff;
-    padding: 12px 26px;
-    font-size: 1rem;
+    padding: 12px 24px;
     border-radius: 30px;
-    box-shadow: 0 4px 14px rgba(11, 79, 108, 0.4);
+    font-size: 0.95rem;
+    box-shadow: 0 4px 14px rgba(29, 111, 184, 0.35);
 }
-.btn-save-all:hover { background: #07384d; }
 
 /* মোডাল */
 .modal {
     display: none;
     position: fixed;
-    z-index: 200;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.5);
+    z-index: 250;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
     align-items: center;
     justify-content: center;
     padding: 15px;
@@ -322,59 +457,42 @@ body {
 .modal-content {
     background: #ffffff;
     padding: 22px;
-    border-radius: 10px;
+    border-radius: 12px;
     width: 100%;
-    max-width: 430px;
+    max-width: 420px;
     position: relative;
     max-height: 90vh;
     overflow-y: auto;
 }
 
-.modal-content h2 {
-    margin-bottom: 14px;
-    font-size: 1.2rem;
-    color: #0b3b52;
-}
-
-.modal-content label {
-    display: block;
-    margin-top: 10px;
-    font-size: 0.88rem;
-    font-weight: 600;
-}
-
-.modal-content input {
-    width: 100%;
-    padding: 8px 10px;
-    margin-top: 4px;
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
-}
-
-.close-btn {
-    position: absolute;
-    right: 16px;
-    top: 12px;
-    font-size: 24px;
-    cursor: pointer;
-    color: #64748b;
-}
+.modal-content h2 { font-size: 1.15rem; margin-bottom: 12px; }
+.modal-content label { display: block; margin-top: 10px; font-size: 0.85rem; font-weight: 600; }
+.modal-content input { width: 100%; padding: 8px 10px; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 6px; }
+.close-btn { position: absolute; right: 16px; top: 12px; font-size: 22px; cursor: pointer; color: #64748b; }
 
 /* মোবাইল রেস্পন্সিভ */
-@media (max-width: 768px) {
-    .hospital-info h1 { font-size: 1.2rem; }
-    .sheet-header { flex-direction: column; text-align: center; gap: 8px; }
-    .sub-header { justify-content: center; }
-    .schedule-sheet { padding: 12px; }
-    .top-toolbar { padding: 10px; }
-    .btn { font-size: 0.82rem; padding: 7px 10px; }
-}
-.hospital-logo {
-    width: 82px;
-    height: 82px;
-    object-fit: contain;
-    border-radius: 50%;
-    background-color: #ffffff;
-    padding: 2px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+@media (max-width: 960px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+    .sidebar.open {
+        transform: translateX(0);
+        box-shadow: 4px 0 20px rgba(0,0,0,0.15);
+    }
+    .main-content {
+        margin-left: 0;
+    }
+    .menu-toggle {
+        display: inline-block;
+    }
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        width: 100%;
+    }
+    .container {
+        padding: 14px;
+    }
+    .top-header {
+        padding: 10px 14px;
+    }
 }
